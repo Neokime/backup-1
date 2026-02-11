@@ -1,0 +1,33 @@
+package controller;
+
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.*;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import dao.NoticeDAO;
+import dto.NoticeDTO;
+
+@WebServlet("/list.do")
+public class ListController extends HttpServlet {
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+
+        String sf = req.getParameter("searchField"); // title|content|writer (선택)
+        String sw = req.getParameter("searchWord");
+
+        Map<String,Object> map = new HashMap<>();
+        if (sf != null && sw != null && !sw.isBlank()) {
+            map.put("searchField", sf);
+            map.put("searchWord",  sw);
+        }
+
+        List<NoticeDTO> list = new NoticeDAO().selectList(map);
+        req.setAttribute("list", list);
+        req.getRequestDispatcher("/notice/List.jsp").forward(req, resp);
+    }
+}

@@ -1,0 +1,39 @@
+package controller;
+
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.*;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
+
+import dao.NoticeDAO;
+import dto.NoticeDTO;
+
+@WebServlet("/view.do")
+public class ViewController extends HttpServlet {
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        int id = Integer.parseInt(request.getParameter("id"));
+        NoticeDAO dao = new NoticeDAO();
+
+       
+        dao.updateVisitCount(id);
+        NoticeDTO dto = dao.getOne(id);
+
+        if (dto == null) {
+            response.sendRedirect("./list.do");
+            return;
+        }
+
+     
+        boolean isImage = false;
+        String fileName = null; 
+        
+        request.setAttribute("dto", dto);
+        request.setAttribute("isImage", isImage);
+        request.getRequestDispatcher("/notice/View.jsp").forward(request, response);
+    }
+}

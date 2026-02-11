@@ -1,0 +1,19 @@
+package controller;
+
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.*;
+import java.io.IOException;
+
+import dao.NoticeDAO;
+
+@WebServlet("/delete.do")
+public class PasswordController extends HttpServlet {
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        int id = Integer.parseInt(req.getParameter("id"));
+        new NoticeDAO().deletePost(id);
+        resp.sendRedirect("./list.do");
+    }
+}

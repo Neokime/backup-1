@@ -1,0 +1,44 @@
+package controller;
+
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.*;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
+
+import dao.NoticeDAO;
+import dto.NoticeDTO;
+
+@WebServlet("/view.do")
+public class ViewController extends HttpServlet {
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        int id = Integer.parseInt(request.getParameter("id"));
+        NoticeDAO dao = new NoticeDAO();
+
+        // 조회수 +1 후 상세조회
+        dao.updateVisitCount(id);
+        NoticeDTO dto = dao.getOne(id);
+
+        if (dto == null) {
+            response.sendRedirect("./list.do");
+            return;
+        }
+
+        // (선택) 첨부파일이 있다면 이미지 여부 간단 체크
+        boolean isImage = false;
+        String fileName = null; // dto에 sfile 같은 게 있다면 거기서 가져와도 됨
+        if (fileName != null) {
+            String ext = fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase();
+            List<String> imageExt = Arrays.asList("png", "jpg", "jpeg", "gif");
+            isImage = imageExt.contains(ext);
+        }
+
+        request.setAttribute("dto", dto);
+        request.setAttribute("isImage", isImage);
+        request.getRequestDispatcher("/notice/View.jsp").forward(request, response);
+    }
+}

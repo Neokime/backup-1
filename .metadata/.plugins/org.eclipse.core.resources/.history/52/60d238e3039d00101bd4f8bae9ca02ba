@@ -1,0 +1,32 @@
+package controller;
+
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.*;
+import java.io.IOException;
+
+import dao.NoticeDAO;
+import dto.NoticeDTO;
+
+@WebServlet("/write.do")
+public class WriteController extends HttpServlet {
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        req.getRequestDispatcher("/notice/Write.jsp").forward(req, resp);
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        req.setCharacterEncoding("UTF-8");
+
+        NoticeDTO d = new NoticeDTO();
+        d.setTitle(req.getParameter("title"));
+        d.setContent(req.getParameter("content"));
+        d.setWriter(req.getParameter("writer"));
+
+        new NoticeDAO().insertWrite(d); 
+        resp.sendRedirect("./list.do");
+    }
+}

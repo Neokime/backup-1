@@ -1,0 +1,13 @@
+package dto;
+
+import java.util.Date;
+
+public class NoticeDTO {
+	 private int id;
+	    private String title;
+	    private String content;
+	    private String writer;
+	    private Date createdAt;  
+	    private int readCount;
+
+}

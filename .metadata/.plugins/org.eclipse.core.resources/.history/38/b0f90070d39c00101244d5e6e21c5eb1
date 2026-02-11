@@ -1,0 +1,12 @@
+package dto;
+
+import java.util.Date;
+
+public class NoticeCommentDTO {
+	private int id;
+    private int noticeId;     
+    private String writer;
+    private String content;
+    private Date createdAt; 
+
+}

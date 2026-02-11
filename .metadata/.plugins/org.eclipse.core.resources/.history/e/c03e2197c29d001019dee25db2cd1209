@@ -1,0 +1,143 @@
+package utils;
+
+import java.io.*;
+import java.net.URLEncoder;
+import java.nio.file.*;
+import java.text.SimpleDateFormat;
+import java.util.*;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.Part;
+
+public class FileUtils {
+
+    // === 내부 유틸 ===
+    private static String safeFilename(String name) {
+        // 경로 분리자 제거 (보안)
+        return name.replace("\\", "/").replaceAll(".*/", "").trim();
+    }
+    private static String extOf(String name) {
+        int i = name.lastIndexOf('.');
+        return (i >= 0) ? name.substring(i) : "";
+    }
+    private static void ensureDir(Path dir) throws IOException {
+        Files.createDirectories(dir);
+    }
+    private static String uniqueName(String original) {
+        String base = original;
+        String ext = "";
+        int i = original.lastIndexOf('.');
+        if (i >= 0) { base = original.substring(0, i); ext = original.substring(i); }
+        String ts = new SimpleDateFormat("yyyyMMdd_HHmmssSSS").format(new Date());
+        String rnd = UUID.randomUUID().toString().substring(0, 8);
+        return base + "_" + ts + "_" + rnd + ext;
+    }
+
+    /** 단일 파일 업로드: input name = ofile */
+    public static String uploadFile(HttpServletRequest req, String sDirectory)
+            throws ServletException, IOException {
+
+        Part part = req.getPart("ofile");           // @MultipartConfig 필요!
+        if (part == null || part.getSize() == 0) {
+            return null; // 파일이 없으면 null
+        }
+        String submitted = part.getSubmittedFileName(); // 이게 가장 안전/표준
+        if (submitted == null || submitted.isBlank()) {
+            return null;
+        }
+        String original = safeFilename(submitted);
+        String saved = uniqueName(original); // 충돌/덮어쓰기 방지
+
+        Path dir = Paths.get(sDirectory);
+        ensureDir(dir);
+        try (InputStream in = part.getInputStream()) {
+            Files.copy(in, dir.resolve(saved), StandardCopyOption.REPLACE_EXISTING);
+        }
+        return saved; // 저장된(서버) 파일명 반환 (원본이 필요하면 함께 저장해두기)
+    }
+
+    /** 파일 이름 변경 (기존과 호환 유지). 가능하면 uploadFile에서 uniqueName으로 대체 권장 */
+    public static String renameFile(String sDirectory, String fileName) {
+        String ext = extOf(fileName);
+        String base = fileName.substring(0, fileName.length() - ext.length());
+        String newFileName = base + "_" + UUID.randomUUID() + ext;
+
+        File oldFile = new File(sDirectory, fileName);
+        File newFile = new File(sDirectory, newFileName);
+        if (oldFile.exists() && oldFile.renameTo(newFile)) {
+            return newFileName;
+        }
+        return fileName; // 실패 시 원본 유지
+    }
+
+    /** 다중 파일 업로드: input name = ofile (multiple) */
+    public static List<String> multipleFile(HttpServletRequest req, String sDirectory)
+            throws ServletException, IOException {
+
+        List<String> savedNames = new ArrayList<>();
+        Collection<Part> parts = req.getParts();
+        Path dir = Paths.get(sDirectory);
+        ensureDir(dir);
+
+        for (Part part : parts) {
+            if (!"ofile".equals(part.getName()) || part.getSize() == 0) continue;
+            String submitted = part.getSubmittedFileName();
+            if (submitted == null || submitted.isBlank()) continue;
+
+            String original = safeFilename(submitted);
+            String saved = uniqueName(original);
+
+            try (InputStream in = part.getInputStream()) {
+                Files.copy(in, dir.resolve(saved), StandardCopyOption.REPLACE_EXISTING);
+            }
+            savedNames.add(saved);
+        }
+        return savedNames;
+    }
+
+  
+    public static void download(HttpServletRequest req, HttpServletResponse resp,
+                                String sDirectory, String sfileName, String ofileName) {
+        File file = new File(sDirectory, sfileName);
+        if (!file.exists()) {
+            try { resp.sendError(HttpServletResponse.SC_NOT_FOUND); } catch (IOException ignored) {}
+            return;
+        }
+
+        ServletContext ctx = req.getServletContext();
+        String mime = ctx.getMimeType(file.getName());
+        if (mime == null) mime = "application/octet-stream";
+        resp.reset();
+        resp.setContentType(mime);
+        resp.setContentLengthLong(file.length());
+
+        // RFC 5987: filename* 로 UTF-8 안전 전송
+        try {
+            String encoded = URLEncoder.encode(ofileName, "UTF-8").replaceAll("\\+", "%20");
+            String contentDisposition =
+                "attachment; filename=\"" + ofileName.replace("\"","") + "\"; filename*=UTF-8''" + encoded;
+            resp.setHeader("Content-Disposition", contentDisposition);
+        } catch (Exception ignored) {}
+
+        try (InputStream in = new BufferedInputStream(new FileInputStream(file));
+             OutputStream out = new BufferedOutputStream(resp.getOutputStream())) {
+            byte[] buf = new byte[8192];
+            int len;
+            while ((len = in.read(buf)) != -1) out.write(buf, 0, len);
+            out.flush();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static void deleteFile(String sDirectory, String filename) {
+        if (filename == null || filename.isBlank()) return;
+        try {
+            Files.deleteIfExists(Paths.get(sDirectory, filename));
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+}

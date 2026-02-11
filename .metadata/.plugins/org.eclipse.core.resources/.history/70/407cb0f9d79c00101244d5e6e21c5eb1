@@ -1,0 +1,79 @@
+package dao;
+
+import dto.NoticeDTO;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+
+public class NoticeDAO extends DBConnpool {
+
+    
+    public List<NoticeDTO> listAll() {
+        List<NoticeDTO> list = new ArrayList<>();
+        String sql = "SELECT * FROM notice ORDER BY id DESC";
+        try {
+            ps = conn.prepareStatement(sql);
+            rs = ps.executeQuery();
+            while (rs.next()) {
+                NoticeDTO d = new NoticeDTO();
+                d.setId(rs.getInt("id"));
+                d.setTitle(rs.getString("title"));
+                d.setWriter(rs.getString("writer"));
+                d.setContent(rs.getString("content"));
+                d.setCreatedAt(rs.getDate("created_at"));
+                d.setReadCount(rs.getInt("read_count"));
+                list.add(d);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            close();
+        }
+        return list;
+    }
+
+   
+    public int insert(NoticeDTO d) {
+        int result = 0;
+        String sql = "INSERT INTO notice(id, title, content, writer, created_at, read_count) " +
+                     "VALUES(?, ?, ?, ?, SYSDATE, 0)";
+        try {
+            ps = conn.prepareStatement(sql);
+            ps.setInt(1, d.getId()); // id는 직접 채워 넣거나 MAX+1 방식으로 가져오기
+            ps.setString(2, d.getTitle());
+            ps.setString(3, d.getContent());
+            ps.setString(4, d.getWriter());
+            result = ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            close();
+        }
+        return result;
+    }
+
+    // 단일 글 보기
+    public NoticeDTO getOne(int id) {
+        NoticeDTO d = null;
+        String sql = "SELECT * FROM notice WHERE id=?";
+        try {
+            ps = conn.prepareStatement(sql);
+            ps.setInt(1, id);
+            rs = ps.executeQuery();
+            if (rs.next()) {
+                d = new NoticeDTO();
+                d.setId(rs.getInt("id"));
+                d.setTitle(rs.getString("title"));
+                d.setWriter(rs.getString("writer"));
+                d.setContent(rs.getString("content"));
+                d.setCreatedAt(rs.getDate("created_at"));
+                d.setReadCount(rs.getInt("read_count"));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            close();
+        }
+        return d;
+    }
+}

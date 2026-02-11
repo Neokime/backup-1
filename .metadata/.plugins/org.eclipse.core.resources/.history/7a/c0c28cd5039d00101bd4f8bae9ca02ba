@@ -1,0 +1,34 @@
+package controller;
+
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.*;
+import java.io.IOException;
+
+import dao.NoticeDAO;
+import dto.NoticeDTO;
+
+@WebServlet({"/edit.do", "/update.do"})
+public class EditController extends HttpServlet {
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        int id = Integer.parseInt(req.getParameter("id"));
+        req.setAttribute("dto", new NoticeDAO().getOne(id));
+        req.getRequestDispatcher("/notice/Edit.jsp").forward(req, resp);
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        req.setCharacterEncoding("UTF-8");
+
+        NoticeDTO d = new NoticeDTO();
+        d.setId(Integer.parseInt(req.getParameter("id")));
+        d.setTitle(req.getParameter("title"));
+        d.setContent(req.getParameter("content"));
+
+        new NoticeDAO().updatePost(d);
+        resp.sendRedirect("./view.do?id=" + d.getId());
+    }
+}
